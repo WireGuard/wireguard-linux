@@ -319,6 +319,7 @@ static int ovpn_nl_peer_modify(struct ovpn_peer *peer, struct genl_info *info,
 			       struct nlattr **attrs)
 {
 	struct sockaddr_storage ss = {};
+	struct ovpn_socket *sock;
 	void *local_ip = NULL;
 	u32 interv, timeout;
 	bool rehash = false;
@@ -327,6 +328,22 @@ static int ovpn_nl_peer_modify(struct ovpn_peer *peer, struct genl_info *info,
 	spin_lock_bh(&peer->lock);
 
 	if (ovpn_nl_attr_sockaddr_remote(attrs, &ss)) {
+		/* The socket is owned by userspace: make sure it can reach the
+		 * remote. An IPv6 remote on a socket without IPv6 state would
+		 * crash the TX path in ip6_dst_lookup_flow.
+		 */
+		sock = rcu_dereference_bh(peer->sock);
+		if (sock && ((ss.ss_family == AF_INET6 &&
+			      sock->sk->sk_family != AF_INET6) ||
+			     (ss.ss_family == AF_INET &&
+			      sock->sk->sk_family == AF_INET6 &&
+			      ipv6_only_sock(sock->sk)))) {
+			NL_SET_ERR_MSG_MOD(info->extack,
+					   "remote address family not supported by socket");
+			ret = -EAFNOSUPPORT;
+			goto err_unlock;
+		}
+
 		/* we carry the local IP in a generic container.
 		 * ovpn_peer_reset_sockaddr() will properly interpret it
 		 * based on ss.ss_family
