@@ -3078,11 +3078,16 @@ ppp_unregister_channel(struct ppp_channel *chan)
 
 	chan->ppp = NULL;
 
+	spin_lock(&pch->upl);
+	pch->file.dead = 1;
+	spin_unlock(&pch->upl);
+
 	/*
 	 * This ensures that we have returned from any calls into
 	 * the channel's start_xmit or ioctl routine before we proceed.
 	 */
-	ppp_disconnect_channel(pch);
+	if (ppp_disconnect_channel(pch))
+		synchronize_net();
 	mutex_lock(&pch->chan_sem);
 	spin_lock_bh(&pch->downl);
 	pch->chan = NULL;
@@ -3096,7 +3101,6 @@ ppp_unregister_channel(struct ppp_channel *chan)
 
 	ppp_unbridge_channels(pch);
 
-	pch->file.dead = 1;
 	wake_up_interruptible(&pch->file.rwait);
 
 	ppp_release_channel(pch);
@@ -3589,6 +3593,9 @@ ppp_connect_channel(struct channel *pch, int unit)
 		goto out;
 	dev = netdev_from_priv(ppp);
 	spin_lock(&pch->upl);
+	ret = -ENOTCONN;
+	if (pch->file.dead)
+		goto outl;
 	ret = -EINVAL;
 	if (rcu_dereference_protected(pch->ppp, lockdep_is_held(&pch->upl)) ||
 	    rcu_dereference_protected(pch->bridge, lockdep_is_held(&pch->upl)))
@@ -3638,7 +3645,6 @@ ppp_disconnect_channel(struct channel *pch)
 
 	spin_lock(&pch->upl);
 	ppp = rcu_replace_pointer(pch->ppp, NULL, lockdep_is_held(&pch->upl));
-	spin_unlock(&pch->upl);
 	if (ppp) {
 		/* remove it from the ppp unit's list */
 		ppp_lock(ppp);
@@ -3646,6 +3652,9 @@ ppp_disconnect_channel(struct channel *pch)
 		if (--ppp->n_channels == 0)
 			wake_up_interruptible(&ppp->file.rwait);
 		ppp_unlock(ppp);
+	}
+	spin_unlock(&pch->upl);
+	if (ppp) {
 		synchronize_net();
 		ppp_release_interface(ppp);
 		err = 0;
