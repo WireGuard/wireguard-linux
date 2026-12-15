@@ -307,6 +307,9 @@ static int mlx5i_pkey_init(struct mlx5_core_dev *mdev,
 	/* Use dummy rqs */
 	priv->channels.params.log_rq_mtu_frames = MLX5E_PARAMS_MINIMUM_LOG_RQ_SIZE;
 
+	/* make sure: child num_channels >= parent num_channels */
+	priv->channels.params.num_channels = priv->max_nch;
+
 	return 0;
 }
 
