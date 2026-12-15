@@ -172,10 +172,10 @@ static int mlx5i_pkey_dev_init(struct net_device *dev)
 		return -EINVAL;
 	}
 
-	if (dev->num_rx_queues < parent_dev->real_num_rx_queues) {
+	if (dev->real_num_rx_queues < parent_dev->real_num_rx_queues) {
 		mlx5_core_warn(priv->mdev,
 			       "failed to create child device with rx queues [%d] less than parent's [%d]\n",
-			       dev->num_rx_queues,
+			       dev->real_num_rx_queues,
 			       parent_dev->real_num_rx_queues);
 		mlx5i_parent_put(dev);
 		return -EINVAL;
