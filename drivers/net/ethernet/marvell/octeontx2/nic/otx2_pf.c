@@ -1246,8 +1246,11 @@ int otx2_pfaf_mbox_init(struct otx2_nic *pf)
 
 	err = otx2_mbox_init(&mbox->mbox, hwbase, pf->pdev, pf->reg_base,
 			     MBOX_DIR_PFAF, 1);
-	if (err)
+	if (err) {
+		if (!is_cn20k(pf->pdev))
+			iounmap(hwbase);
 		goto exit;
+	}
 
 	err = otx2_mbox_init(&mbox->mbox_up, hwbase, pf->pdev, pf->reg_base,
 			     MBOX_DIR_PFAF_UP, 1);
