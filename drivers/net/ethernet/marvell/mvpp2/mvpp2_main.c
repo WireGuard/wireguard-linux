@@ -2142,8 +2142,16 @@ static void mvpp2_ethtool_get_stats(struct net_device *dev,
 
 	/* Update statistics for the given port, then take the lock to avoid
 	 * concurrent accesses on the ethtool_stats structure during its copy.
+	 * Only re-arm the statistics work while the port is up: nothing
+	 * cancels it once the port is down.
 	 */
-	mvpp2_gather_hw_statistics(&port->stats_work.work);
+	if (netif_running(dev)) {
+		mvpp2_gather_hw_statistics(&port->stats_work.work);
+	} else {
+		mutex_lock(&port->gather_stats_lock);
+		mvpp2_read_stats(port);
+		mutex_unlock(&port->gather_stats_lock);
+	}
 
 	mutex_lock(&port->gather_stats_lock);
 	memcpy(data, port->ethtool_stats,
