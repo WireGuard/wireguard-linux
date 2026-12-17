@@ -1294,16 +1294,6 @@ static int __dwxgmac2_flex_pps_config(void __iomem *ioaddr, int index,
 
 	val &= ~XGMAC_PPSx_MASK(index);
 
-	if (!enable) {
-		val |= XGMAC_PPSCMDx(index, XGMAC_PPSCMD_STOP);
-		val |= XGMAC_PPSENx(index);
-		writel(val, ioaddr + XGMAC_PPS_CONTROL);
-		return 0;
-	}
-
-	val |= XGMAC_PPSCMDx(index, XGMAC_PPSCMD_START);
-	val |= XGMAC_TRGTMODSELx(index, XGMAC_PPSCMD_START);
-
 	/* XGMAC Core has 4 PPS outputs at most.
 	 *
 	 * Prior XGMAC Core 3.20, only PPSEN0 is writable: PPSEN{1,2,3} are
@@ -1322,6 +1312,15 @@ static int __dwxgmac2_flex_pps_config(void __iomem *ioaddr, int index,
 		val &= ~XGMAC_PPSx_MASK(0);
 		val |= XGMAC_PPSENx(0);
 	}
+
+	if (!enable) {
+		val |= XGMAC_PPSCMDx(index, XGMAC_PPSCMD_STOP);
+		writel(val, ioaddr + XGMAC_PPS_CONTROL);
+		return 0;
+	}
+
+	val |= XGMAC_PPSCMDx(index, XGMAC_PPSCMD_START);
+	val |= XGMAC_TRGTMODSELx(index, XGMAC_PPSCMD_START);
 
 	writel(cfg->start.tv_sec, ioaddr + XGMAC_PPSx_TARGET_TIME_SEC(index));
 
@@ -1361,7 +1360,7 @@ static int dwxgmac2_flex_pps_config(struct stmmac_priv *priv,
 }
 
 /* Whether PPSEN0 switches every PPS output on XLGMAC is not known, so leave
- * it unchanged when starting outputs 1-3.
+ * it unchanged when starting or stopping outputs 1-3.
  */
 static int dwxlgmac2_flex_pps_config(struct stmmac_priv *priv,
 				     void __iomem *ioaddr, int index,
