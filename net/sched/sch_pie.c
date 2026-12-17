@@ -378,7 +378,7 @@ void pie_calculate_probability(struct pie_params *params, struct pie_vars *vars,
 
 	if (delta > 0) {
 		/* prevent overflow */
-		if (vars->prob < oldprob) {
+		if (vars->prob > MAX_PROB) {
 			WRITE_ONCE(vars->prob, MAX_PROB);
 			/* Prevent normalization error. If probability is at
 			 * maximum value already, we normalize it here, and
