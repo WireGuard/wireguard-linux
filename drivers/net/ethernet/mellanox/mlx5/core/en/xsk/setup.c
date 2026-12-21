@@ -184,6 +184,8 @@ void mlx5e_close_xsk(struct mlx5e_channel *c)
 
 void mlx5e_activate_xsk(struct mlx5e_channel *c)
 {
+	xsk_pool_set_rxq_info(c->xskrq.xsk_pool, &c->xskrq.xdp_rxq);
+
 	/* ICOSQ recovery deactivates RQs. Suspend the recovery to avoid
 	 * activating XSKRQ in the middle of recovery.
 	 */

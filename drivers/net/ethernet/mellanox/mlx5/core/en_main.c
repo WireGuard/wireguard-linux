@@ -999,7 +999,6 @@ static int mlx5e_alloc_rq(struct mlx5e_params *params,
 						 MEM_TYPE_XSK_BUFF_POOL, NULL);
 		if (err)
 			goto err_free_by_rq_type;
-		xsk_pool_set_rxq_info(rq->xsk_pool, &rq->xdp_rxq);
 	} else {
 		/* Create a page_pool and register it with rxq */
 		struct page_pool_params pp_params = { 0 };
