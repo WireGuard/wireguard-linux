@@ -1522,8 +1522,12 @@ static bool mlx5e_shampo_complete_rx_cqe(struct mlx5e_rq *rq,
 
 	stats->packets++;
 	stats->bytes += cqe_bcnt;
-	if (NAPI_GRO_CB(skb)->count != 1)
+	if (NAPI_GRO_CB(skb)->count != 1) {
+		/* Counters only, see mlx5e_ktls_shampo_can_merge() */
+		if (unlikely(get_cqe_tls_offload(cqe)))
+			mlx5e_ktls_handle_rx_skb(rq, skb, cqe, &cqe_bcnt);
 		return false;
+	}
 
 	if (mlx5e_build_rx_skb(cqe, cqe_bcnt, rq, skb))
 		return true;
