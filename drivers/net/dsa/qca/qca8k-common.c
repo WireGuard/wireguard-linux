@@ -746,9 +746,6 @@ int qca8k_port_enable(struct dsa_switch *ds, int port,
 	qca8k_port_set_status(priv, port, 1);
 	priv->port_enabled_map |= BIT(port);
 
-	if (dsa_is_user_port(ds, port))
-		phy_support_asym_pause(phy);
-
 	return 0;
 }
 
